@@ -3,48 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>みんなのノートひろば</title>
+    <title>みんなのノートひろば（共有版）</title>
+    <script src="https://www.gstatic.com/firebasejs/9.1.3/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.1.3/firebase-database-compat.js"></script>
+    
     <style>
-        :root {
-            --primary-color: #4CAF50;
-            --bg-color: #f4f7f6;
-            --admin-color: #607d8b;
-            --delete-color: #e74c3c;
-        }
+        :root { --primary-color: #4CAF50; --bg-color: #f4f7f6; --admin-color: #607d8b; --delete-color: #e74c3c; }
         body { font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif; background-color: var(--bg-color); margin: 0; padding: 20px; color: #333; }
-        header { text-align: center; margin-bottom: 30px; border-bottom: 3px solid var(--primary-color); padding-bottom: 10px; }
+        header { text-align: center; border-bottom: 3px solid var(--primary-color); margin-bottom: 20px; padding-bottom: 10px; }
         
-        /* タブメニュー */
         .tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
-        .tab-wrapper { position: relative; display: flex; align-items: center; }
+        .tab-wrapper { position: relative; }
         .tab { padding: 12px 24px; background: white; border: 2px solid var(--primary-color); border-radius: 30px; cursor: pointer; font-weight: bold; transition: 0.3s; }
         .tab.active { background: var(--primary-color); color: white; }
         
-        /* 教科削除ボタン（管理者のみ） */
-        .sub-delete-btn { display: none; position: absolute; top: -10px; right: -5px; background: var(--delete-color); color: white; width: 22px; height: 22px; border-radius: 50%; border: none; font-size: 12px; cursor: pointer; line-height: 1; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        /* 管理者のみ表示される教科削除ボタン */
+        .sub-delete-btn { display: none; position: absolute; top: -8px; right: -5px; background: var(--delete-color); color: white; border-radius: 50%; border: none; width: 24px; height: 24px; cursor: pointer; font-size: 14px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
         .is-admin .sub-delete-btn { display: block; }
 
-        /* ノート表示エリア */
         .container { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 25px; }
         .card { background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 6px 12px rgba(0,0,0,0.1); transition: transform 0.2s; }
-        .card:hover { transform: translateY(-5px); }
         .card img { width: 100%; height: auto; display: block; border-bottom: 1px solid #eee; cursor: zoom-in; }
         
         .card-content { padding: 15px; }
-        .student-name { font-size: 1.1em; font-weight: bold; color: #2c3e50; margin-bottom: 8px; display: flex; align-items: center; }
-        .student-name::before { content: "👤"; margin-right: 5px; }
+        .student-name { font-size: 1.1em; font-weight: bold; color: #2c3e50; margin-bottom: 10px; display: flex; align-items: center; }
+        .student-name::before { content: "👤"; margin-right: 8px; }
         
         .comment { background: #f0f9f0; padding: 12px; border-radius: 8px; border-left: 5px solid var(--primary-color); font-size: 0.95em; line-height: 1.5; }
         .comment-label { font-weight: bold; color: var(--primary-color); display: block; margin-bottom: 4px; }
 
-        /* 管理者パネル */
-        #admin-panel { margin-top: 50px; padding: 25px; border: 3px dashed var(--admin-color); border-radius: 15px; background: #fff; display: none; }
-        .admin-header { color: var(--admin-color); border-bottom: 1px solid #ccc; margin-bottom: 20px; }
+        #admin-panel { display: none; margin-top: 50px; padding: 25px; border: 3px dashed var(--admin-color); border-radius: 15px; background: #fff; }
         form { display: flex; flex-direction: column; gap: 15px; max-width: 500px; }
         input, textarea, select { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 1em; }
-        
         .btn-submit { background: var(--primary-color); color: white; border: none; padding: 15px; border-radius: 8px; cursor: pointer; font-weight: bold; }
-        .btn-login { background: var(--admin-color); color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; }
         .delete-btn { color: var(--delete-color); cursor: pointer; font-size: 0.85em; text-decoration: underline; margin-top: 10px; display: inline-block; }
     </style>
 </head>
@@ -52,23 +43,18 @@
 
 <header>
     <h1>📖 みんなのノートひろば</h1>
-    <p>友達のノートを見て、良いところをマネしてみよう！</p>
+    <p>友達のノートの良いところをマネしてみよう！</p>
 </header>
 
 <div class="tabs" id="subject-tabs"></div>
-
 <div class="container" id="note-display"></div>
 
 <div style="text-align: center; margin-top: 50px;">
-    <button id="login-btn" class="btn-login" onclick="checkAdmin()">先生用ログイン（編集）</button>
+    <button id="login-btn" onclick="checkAdmin()" style="background: var(--admin-color); color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">先生用ログイン</button>
 </div>
 
 <div id="admin-panel">
-    <div class="admin-header">
-        <h2>【先生専用】ノートの追加と管理</h2>
-        <p style="font-size: 0.85em; color: #666;">※上の教科名の「×」ボタンで教科そのものを消せます。</p>
-    </div>
-    
+    <h2 style="color: var(--admin-color);">【先生専用】ノートの投稿と管理</h2>
     <form id="upload-form">
         <label>1. 教科を選んでください</label>
         <select id="post-subject" required></select>
@@ -82,24 +68,88 @@
     </form>
     
     <hr style="margin: 30px 0;">
-    
-    <h3>教科名の追加</h3>
+    <h3>設定：教科の追加</h3>
     <div style="display: flex; gap: 10px;">
         <input type="text" id="new-subject-name" placeholder="新しい教科名">
-        <button onclick="addSubject()">教科を追加</button>
+        <button onclick="addSubject()">追加</button>
     </div>
     <p style="margin-top: 20px;"><button onclick="logoutAdmin()">ログアウト（閲覧モードへ）</button></p>
 </div>
 
 <script>
-    let subjects = JSON.parse(localStorage.getItem('subjects')) || ["国語", "算数", "理科", "社会", "道徳"];
-    let notes = JSON.parse(localStorage.getItem('notes')) || [];
-    let currentSubject = subjects[0];
+    // --- Firebase設定（友樹先生専用） ---
+    const firebaseConfig = {
+        databaseURL: "https://note-fd80f-default-rtdb.firebaseio.com/"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let subjects = [];
+    let notes = [];
+    let currentSubject = "";
     let isAdmin = false;
 
-    renderTabs();
-    renderNotes();
-    updateSubjectSelect();
+    // クラウドからデータ取得と自動更新
+    db.ref('subjects').on('value', (snapshot) => {
+        subjects = snapshot.val() || ["国語", "算数", "理科", "社会"];
+        if (!currentSubject) currentSubject = subjects[0];
+        renderTabs();
+        updateSubjectSelect();
+    });
+
+    db.ref('notes').on('value', (snapshot) => {
+        const data = snapshot.val();
+        notes = data ? Object.keys(data).map(key => ({id: key, ...data[key]})) : [];
+        renderNotes();
+    });
+
+    function renderTabs() {
+        const tabContainer = document.getElementById('subject-tabs');
+        tabContainer.innerHTML = '';
+        subjects.forEach(sub => {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'tab-wrapper';
+            wrapper.innerHTML = `
+                <div class="tab ${sub === currentSubject ? 'active' : ''}" onclick="switchSubject('${sub}')">${sub}</div>
+                <button class="sub-delete-btn" onclick="removeSubject('${sub}')">×</button>
+            `;
+            tabContainer.appendChild(wrapper);
+        });
+    }
+
+    function switchSubject(sub) {
+        currentSubject = sub;
+        renderTabs();
+        renderNotes();
+    }
+
+    function renderNotes() {
+        const display = document.getElementById('note-display');
+        display.innerHTML = '';
+        const filteredNotes = notes.filter(n => n.subject === currentSubject);
+        
+        if(filteredNotes.length === 0) {
+            display.innerHTML = '<p style="text-align:center; grid-column: 1/-1; color: #888; margin-top: 20px;">まだ投稿がありません。</p>';
+            return;
+        }
+
+        filteredNotes.forEach((note) => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <img src="${note.image}" alt="ノート" onclick="window.open(this.src)">
+                <div class="card-content">
+                    <div class="student-name">${note.studentName}</div>
+                    <div class="comment">
+                        <span class="comment-label">先生より</span>
+                        ${note.comment}
+                    </div>
+                    ${isAdmin ? `<span class="delete-btn" onclick="deleteNote('${note.id}')">この投稿を削除する</span>` : ''}
+                </div>
+            `;
+            display.appendChild(card);
+        });
+    }
 
     function checkAdmin() {
         const pass = prompt("管理者パスワードを入力してください");
@@ -110,9 +160,8 @@
             document.getElementById('main-body').classList.add('is-admin');
             renderTabs();
             renderNotes();
-            alert("ログインしました。教科の削除も可能になりました。");
         } else {
-            alert("パスワードが正しくありません。");
+            alert("パスワードが違います。");
         }
     }
 
@@ -125,75 +174,19 @@
         renderNotes();
     }
 
-    function renderTabs() {
-        const tabContainer = document.getElementById('subject-tabs');
-        tabContainer.innerHTML = '';
-        subjects.forEach(sub => {
-            const wrapper = document.createElement('div');
-            wrapper.className = 'tab-wrapper';
-            
-            const btn = document.createElement('div');
-            btn.className = `tab ${sub === currentSubject ? 'active' : ''}`;
-            btn.innerText = sub;
-            btn.onclick = () => {
-                currentSubject = sub;
-                renderTabs();
-                renderNotes();
-            };
-
-            const delBtn = document.createElement('button');
-            delBtn.className = 'sub-delete-btn';
-            delBtn.innerText = '×';
-            delBtn.title = '教科を削除';
-            delBtn.onclick = (e) => {
-                e.stopPropagation();
-                removeSubject(sub);
-            };
-
-            wrapper.appendChild(btn);
-            wrapper.appendChild(delBtn);
-            tabContainer.appendChild(wrapper);
-        });
-    }
-
-    function renderNotes() {
-        const display = document.getElementById('note-display');
-        display.innerHTML = '';
-        const filteredNotes = notes.filter(n => n.subject === currentSubject);
-        
-        if(filteredNotes.length === 0) {
-            display.innerHTML = '<p style="text-align:center; grid-column: 1/-1; color: #888;">まだこの教科の投稿はありません。</p>';
-        }
-
-        filteredNotes.forEach((note) => {
-            const card = document.createElement('div');
-            card.className = 'card';
-            card.innerHTML = `
-                <img src="${note.image}" alt="ノート" onclick="window.open(this.src)">
-                <div class="card-content">
-                    <div class="student-name">${note.studentName}</div>
-                    <div class="comment"><span class="comment-label">先生より</span>${note.comment}</div>
-                    ${isAdmin ? `<span class="delete-btn" onclick="deleteNote('${note.id}')">この投稿を削除する</span>` : ''}
-                </div>
-            `;
-            display.appendChild(card);
-        });
-    }
-
     document.getElementById('upload-form').onsubmit = function(e) {
         e.preventDefault();
         const file = document.getElementById('post-image').files[0];
-        const studentName = document.getElementById('post-name').value;
-        const comment = document.getElementById('post-comment').value;
-        const subject = document.getElementById('post-subject').value;
         const reader = new FileReader();
         reader.onloadend = function() {
-            const newNote = { id: Date.now().toString(), subject: subject, studentName: studentName, image: reader.result, comment: comment };
-            notes.push(newNote);
-            saveData();
-            renderNotes();
+            db.ref('notes').push({
+                subject: document.getElementById('post-subject').value,
+                studentName: document.getElementById('post-name').value,
+                image: reader.result,
+                comment: document.getElementById('post-comment').value
+            });
             document.getElementById('upload-form').reset();
-            alert("投稿しました！");
+            alert("投稿しました！全員の画面に反映されます。");
         }
         if (file) reader.readAsDataURL(file);
     };
@@ -202,28 +195,22 @@
         const name = document.getElementById('new-subject-name').value;
         if(name && !subjects.includes(name)) {
             subjects.push(name);
-            saveData();
-            renderTabs();
-            updateSubjectSelect();
+            db.ref('subjects').set(subjects);
             document.getElementById('new-subject-name').value = '';
         }
     }
 
     function removeSubject(subName) {
-        const relatedNotes = notes.filter(n => n.subject === subName);
-        if(relatedNotes.length > 0) {
-            if(!confirm(`「${subName}」にはまだノートが投稿されています。教科を削除すると、その中のノートもすべて消えてしまいます。本当によろしいですか？`)) return;
-            notes = notes.filter(n => n.subject !== subName);
-        } else {
-            if(!confirm(`教科「${subName}」を削除しますか？`)) return;
+        if(confirm(subName + "を削除しますか？中身のノートもすべて消去されます。")) {
+            subjects = subjects.filter(s => s !== subName);
+            db.ref('subjects').set(subjects);
+            const toDelete = notes.filter(n => n.subject === subName);
+            toDelete.forEach(n => db.ref('notes/' + n.id).remove());
         }
-        
-        subjects = subjects.filter(s => s !== subName);
-        if(currentSubject === subName) currentSubject = subjects[0] || "";
-        saveData();
-        renderTabs();
-        renderNotes();
-        updateSubjectSelect();
+    }
+
+    function deleteNote(id) {
+        if(confirm("この投稿を削除しますか？")) db.ref('notes/' + id).remove();
     }
 
     function updateSubjectSelect() {
@@ -231,24 +218,11 @@
         select.innerHTML = '';
         subjects.forEach(sub => {
             const opt = document.createElement('option');
-            opt.value = sub;
-            opt.innerText = sub;
+            opt.value = sub; opt.innerText = sub;
             select.appendChild(opt);
         });
     }
-
-    function deleteNote(id) {
-        if(confirm("投稿を削除しますか？")) {
-            notes = notes.filter(n => n.id !== id);
-            saveData();
-            renderNotes();
-        }
-    }
-
-    function saveData() {
-        localStorage.setItem('subjects', JSON.stringify(subjects));
-        localStorage.setItem('notes', JSON.stringify(notes));
-    }
 </script>
+
 </body>
 </html>
